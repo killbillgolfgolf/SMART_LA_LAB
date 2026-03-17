@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart LA-LAB (MT-STD 65)</title>
+    
+    <!-- Google Fonts: Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Configuration for Pastel Theme & Kanit Font -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: '#33CCFF',
+                50: '#f0fbff',
+                100: '#e0f7ff',
+                200: '#bdf0ff',
+                300: '#8ae5ff',
+                400: '#52d8ff',
+                500: '#33CCFF', // สีพาสเทลหลักที่ระบุ
+                600: '#1ab1eb',
+                700: '#0e8dc2',
+                800: '#117199',
+                900: '#135d7e',
+              }
+            },
+            fontFamily: {
+              sans: ['Kanit', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      body {
+        font-family: 'Kanit', sans-serif;
+      }
+      @media print {
+        body { background-color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .print\:hidden { display: none !important; }
+        .print\:flex { display: flex !important; }
+        .print\:grid { display: grid !important; }
+        .print\:block { display: block !important; }
+        .print\:p-0 { padding: 0 !important; }
+        .print\:m-0 { margin: 0 !important; }
+        .print\:border-none { border: none !important; }
+        .print\:shadow-none { box-shadow: none !important; }
+        @page { size: A4 portrait; margin: 15mm; }
+        .page-break { page-break-before: always; }
+      }
+      .hide-scrollbar::-webkit-scrollbar { display: none; }
+      .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans">
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo, useEffect, useRef } = React;
+
+      // --- Icons (Lucide) ---
+      const Search = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>;
+      const Plus = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="M12 5v14"/></svg>;
+      const Edit = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>;
+      const Trash2 = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>;
+      const ChevronLeft = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m15 18-6-6 6-6"/></svg>;
+      const Save = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>;
+      const FileText = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>;
+      const Activity = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>;
+      const User = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+      const CameraIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>;
+      const Paperclip = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>;
+      const X = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>;
+      const Printer = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>;
+      const PieChart = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>;
+      const Cloud = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>;
+      const Settings = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>;
+      const MessageCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>;
+      const AlertCircle = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>;
+      const CheckCircle2 = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>;
+      const ThumbsUp = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></svg>;
+      const CheckShield = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>;
+
+      const allowedNAItems = ['mt_29', 'mt_38', 'mt_51', 'mt_54', 'mt_70', 'mt_77', 'mt_97'];
+
+      // --- สร้างสัญลักษณ์ (Vector) แทนโลโก้รูปภาพ (ลดปัญหาภาพลิงก์เสีย 100%) ---
+      const IconMOPH = ({ className }) => (
+        <div className={`flex items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl shadow border-2 border-white ${className}`}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-3/5 h-3/5 drop-shadow-sm">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8 11h8"/><path d="M12 7v8"/>
+          </svg>
+        </div>
+      );
+
+      const IconMTC = ({ className }) => (
+        <div className={`flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow border-2 border-white ${className}`}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3/5 h-3/5 drop-shadow-sm">
+            <path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>
+          </svg>
+        </div>
+      );
+
+      // --- Checklist Schema (15 หมวดย่อย 100 ข้อ ตามไฟล์ MT-STD 65 V.4) ---
+      const checklistSchema = [
+        {
+          section: "1. องค์กรและการบริหาร",
+          items: [
+            { id: "mt_1", text: "1. เป็นห้องปฏิบัติการทางการแพทย์ หรือ ส่วนขององค์กร ที่ถูกต้องตามกฎหมาย แสดงผังโครงสร้างขององค์กร ขอบข่ายการให้บริการ (MT 1.1.1)\n- มีนโยบายแสดงความมุ่งมั่นในการให้บริการตามข้อกำหนด (MT 1.1.3)\n- ปฏิบัติตามประกาศสภาฯ เรื่องเครื่องหมายรับรองระบบบริหารคุณภาพห้องปฏิบัติการ (LA) (MT 1.2.12)" },
+            { id: "mt_2", text: "2. กำหนดนโยบายการบริหารจัดการห้องปฏิบัติการ โดยกำหนดบุคลากรที่มีความรับผิดชอบในการวางแผนงาน จัดระบบ บำรุงรักษา และพัฒนาคุณภาพ ได้แก่ หัวหน้าห้องปฏิบัติการ (MT 1.2.1)\n- กำหนดผู้จัดการคุณภาพ/ทีม ผู้จัดการวิชาการ/ทีม และผู้จัดการความปลอดภัย (MT 1.2.2)\n- กำหนดผู้รักษาการแทนในตำแหน่งที่สำคัญ (MT 1.2.4)" },
+            { id: "mt_3", text: "3. กำหนดระบบการปกป้องข้อมูลที่เป็นความลับของผู้ป่วยตามจรรยาบรรณแห่งวิชาชีพเทคนิคการแพทย์ และตามกฎหมาย/ระเบียบที่เกี่ยวข้อง (MT 1.2.11)" },
+            { id: "mt_4", text: "4. ระบุนโยบายคุณภาพ กำหนดวัตถุประสงค์คุณภาพ ในคู่มือคุณภาพ เป็นลายลักษณ์อักษร เป็นเอกสารคุณภาพควบคุม มีการสื่อสารสาระสำคัญไปยังบุคลากร (MT 1.3.2)" },
+            { id: "mt_5", text: "5. กำหนดวิธีการและบันทึกการสื่อสารภายในห้องปฏิบัติการอย่างมีประสิทธิภาพ เพื่อให้ดำเนินงานเป็นไปอย่างต่อเนื่อง (MT 1.3.4)" },
+            { id: "mt_6", text: "6. กำหนดตัวชี้วัดหลัก (KPI) ที่ใช้ติดตามประสิทธิภาพ ประสิทธิผล และกำหนดตัวชี้วัดคุณภาพของกระบวนการ (Quality Indicators) ที่ใช้ติดตาม ควบคุมกำกับขั้นตอนการปฏิบัติงาน (MT 1.3.5)" },
+            { id: "mt_7", text: "7. มีการติดตาม KPI และ QI อย่างสม่ำเสมอ เช่น รายเดือน และข้อมูลเป็นปัจจุบัน (MT 1.3.5.3)\n- มีกิจกรรมพัฒนาคุณภาพเมื่อข้อมูลตัวชี้วัดสะท้อนข้อบกพร่อง (MT 1.3.5.4)" },
+            { id: "mt_8", text: "8. มีนโยบายในการตรวจติดตามภายในตามมาตรฐานฯ และระบบความปลอดภัย อย่างน้อยปีละ 1 ครั้ง แสดงผลลัพธ์การปฏิบัติตามข้อกำหนด 8 (MT 1.3.6)" },
+            { id: "mt_9", text: "9. มีนโยบายทบทวนระบบบริหารคุณภาพ อย่างน้อยปีละครั้ง และนำผลการทบทวนไปเป็นข้อมูลกำหนดกิจกรรมพัฒนาคุณภาพในแผนปฏิบัติการปีต่อไป (MT 1.3.7)" },
+            { id: "mt_10", text: "10. กำหนดนโยบายการทบทวนข้อตกลงการให้บริการ กับผู้ใช้บริการและหน่วยงานที่เกี่ยวข้อง อย่างน้อยปีละครั้ง มีแผนการทบทวน (MT 1.3.8)" }
+          ]
+        },
+        {
+          section: "2. บุคลากร",
+          items: [
+            { id: "mt_11", text: "11. กำหนดความเพียงพอของบุคลากรต่อการปฏิบัติงานอย่างมีคุณภาพ โดยวิเคราะห์ภาระงาน (workload analysis) และจัดสรรให้เพียงพอ (MT 2.1)" },
+            { id: "mt_12", text: "12. กำหนดคุณสมบัติและหน้าที่ความรับผิดชอบของหัวหน้าห้องปฏิบัติการ ตำแหน่งนักเทคนิคการแพทย์ มีใบประกอบวิชาชีพ (MT 2.2)" },
+            { id: "mt_13", text: "13. จัดทำคำบรรยายลักษณะงานสำคัญ (JD) คุณสมบัติบุคลากร (JS) และการมอบหมายงาน (JA) สอดคล้องกับคุณวุฒิในตำแหน่งที่มีผลกระทบต่อคุณภาพ (MT 2.3.1)" },
+            { id: "mt_14", text: "14. กำหนดผู้มีอำนาจเข้าถึงข้อมูลผู้ป่วย แก้ไขผล แก้ไขกฎระเบียบ โดยมีวิธีการป้องกันการเข้าถึง การเปลี่ยนแปลง ทำลายข้อมูล (MT 2.3.2)" },
+            { id: "mt_15", text: "15. มีการควบคุมดูแลบุคลากรที่มีคุณสมบัติไม่ครบถ้วน โดยผู้ประกอบวิชาชีพที่มีความรู้ความชำนาญ (นักเทคนิคการแพทย์ควบคุม) (MT 2.3.3)" },
+            { id: "mt_16", text: "16. มีการปฐมนิเทศ สอนงาน ให้กับบุคลากรบรรจุเข้างานใหม่ ก่อนประจำการ ครอบคลุมกระบวนการทำงาน พื้นที่ ความปลอดภัย จัดทำบันทึก (MT 2.4)" },
+            { id: "mt_17", text: "17. มีการประเมินสมรรถนะในการปฏิบัติงาน (competency) และผลการปฏิบัติงาน อย่างน้อยปีละ 1 ครั้ง และกำหนดความจำเป็นของการฝึกอบรมเพิ่มเติม (MT 2.5.2)" },
+            { id: "mt_18", text: "18. มีแผนการฝึกอบรมบุคลากร ครอบคลุมระบบคุณภาพ รายงานผล ความปลอดภัย จรรยาบรรณวิชาชีพ (MT 2.6.1)\n- มีการเข้าร่วมกิจกรรมการศึกษาต่อเนื่อง (CMTE) (MT 2.6.2)" },
+            { id: "mt_19", text: "19. มีข้อมูลประวัติบุคลากรที่เป็นปัจจุบัน ข้อมูลครบถ้วน (การศึกษา, ใบอนุญาต, ประวัติสุขภาพ, อุบัติเหตุ, วัคซีน ฯลฯ) (MT 2.8.2)\n- มีการติดตามประเมินผลด้านสุขภาพและความปลอดภัยของบุคลากรสม่ำเสมอ (MT 2.7.4)" }
+          ]
+        },
+        {
+          section: "3. เครื่องมือห้องปฏิบัติการ",
+          items: [
+            { id: "mt_20", text: "20. มีเครื่องมือที่จำเป็นและเหมาะสมกับการปฏิบัติงานอย่างพอเพียง สอดคล้องตาม พ.ร.บ.เครื่องมือแพทย์ (MT 3.1.1.1)\n- มีวิธีการขนส่ง เคลื่อนย้าย ติดตั้ง เก็บรักษา (MT 3.1.1.2)\n- มีการตรวจสอบความพร้อมใช้งาน (maintenance and function check) สม่ำเสมอ (MT 3.1.1.3)" },
+            { id: "mt_21", text: "21. มีแผนการสอบเทียบเครื่องมือที่มีผลกระทบต่อคุณภาพ ระบุรายละเอียดให้ครบถ้วน (MT 3.1.2.1)\n- มีผลการสอบเทียบเครื่องมือตามแผน และพิจารณาผลสอบเทียบประเมินประสิทธิภาพเครื่องมือ (MT 3.1.2.2)" },
+            { id: "mt_22", text: "22. มีแผนการบำรุงรักษาเครื่องมือเชิงป้องกัน (PM) โดยช่างเทคนิค และ/หรือ ผู้ที่ได้รับการฝึกอบรม มีบันทึกการดำเนินการตามแผน (MT 3.1.3)" },
+            { id: "mt_23", text: "23. มีการชี้บ่งเครื่องมือที่มีผลกระทบต่อคุณภาพ ระบุรหัสครุภัณฑ์ ป้ายชี้บ่งสถานะ วันที่สอบเทียบ กำหนดการครั้งต่อไป (MT 3.1.4.1)\n- กรณีเครื่องมือชำรุด รอส่งซ่อม มีป้ายชี้บ่ง 'ชำรุด ห้ามใช้' (MT 3.1.4.2)" },
+            { id: "mt_24", text: "24. มีการเก็บรักษาเครื่องมือในที่เหมาะสม ปลอดภัย ป้องกันไฟฟ้ารั่ว มีไฟสำรอง (MT 3.1.5.1)\n- มีรายชื่อช่างซ่อมบำรุงที่ติดต่อได้อย่างรวดเร็ว (MT 3.1.5.2)" },
+            { id: "mt_25", text: "25. มีคู่มือการใช้งาน และการบำรุงรักษาเครื่องมือที่เป็นปัจจุบัน ควบคุมในระบบเอกสารคุณภาพ (MT 3.1.6)" },
+            { id: "mt_26", text: "26. มีระบบป้องกันการปรับแก้เครื่องมือที่ส่งผลต่อความถูกต้อง มีบันทึกการปรับแก้ (correction factors) (MT 3.1.7.1)\n- มีระบบป้องกัน (safeguards) การปรับเปลี่ยนคุณลักษณะของเครื่องมือ เช่น ล็อกปุ่มควบคุม (MT 3.1.7.2)" },
+            { id: "mt_27", text: "27. มีทะเบียนครุภัณฑ์ หรือบัญชีรายชื่อเครื่องมือ และเครื่องมือหลัก (MT 3.1.8.1)\n- มีประวัติครุภัณฑ์/เครื่องมือ ระบุรายละเอียดครบถ้วน รวมถึงประวัติซ่อมบำรุง Down time (MT 3.1.8.2)" },
+            { id: "mt_28", text: "28. การใช้ระบบคอมพิวเตอร์ และ/หรือ ระบบอัตโนมัติ ต้องมั่นใจว่ามีการป้องกันความผิดพลาดและการเข้าถึงข้อมูลในระบบ (MT 3.1.9)" },
+            { id: "mt_29", text: "29. มีระบบสารสนเทศห้องปฏิบัติการ (LIS) (MT 3.1.10.1)\n- มีการตรวจสอบความถูกต้องของข้อมูลในระบบก่อนใช้งาน และสุ่มตรวจเป็นระยะ (MT 3.1.10.2)\n- มีหลักฐานบำรุงรักษา Server และ Back up ข้อมูล (MT 3.1.10.3)\n- มีบันทึกการดำเนินงานกรณีระบบล่ม (LIS down) และสามารถบันทึกข้อมูลย้อนหลังได้ (MT 3.1.10.4)" },
+            { id: "mt_30", text: "30. มีจุดตรวจรับ มีพื้นที่จัดเก็บ สภาวะจัดเก็บน้ำยา และวัสดุที่เหมาะสม เพื่อรักษาคุณสมบัติตามที่ผู้ผลิตกำหนด (MT 3.2.1)" },
+            { id: "mt_31", text: "31. มีข้อมูล/เอกสารประกอบชุดตรวจ (method validation) แสดงข้อมูลการทดสอบกับเครื่องอัตโนมัติ (MT 3.2.2.1)\n- ข้อมูลชุดตรวจวิเคราะห์เป็นไปตาม พ.ร.บ.เครื่องมือแพทย์ (In vitro Diagnostic Devices) (MT 3.2.2.3)" },
+            { id: "mt_32", text: "32. มีระบบบริหารและควบคุมวัสดุคงคลังอย่างสม่ำเสมอ บริหารตามหลัก First Expired First Out - FEFO (MT 3.2.3)\n- มีการชี้บ่งวัสดุ น้ำยา สารควบคุมคุณภาพ วันผลิต วันหมดอายุ (MT 3.2.4)\n- มีบันทึกข้อมูลการใช้งานน้ำยาและวัสดุ (Stock Card) สมบูรณ์ (MT 3.2.5)" },
+            { id: "mt_33", text: "33. มีอุปกรณ์ป้องกันอันตรายส่วนบุคคล (PPE) อย่างเพียงพอ พร้อมใช้งาน และเหมาะสมต่อความเสี่ยง (MT 3.3.1)" },
+            { id: "mt_34", text: "34. สวมเสื้อกาวน์ยาว ถุงมือ หน้ากากอนามัย รองเท้าหุ้มปลายเท้า หากผมยาวมีการรวบผม ในการปฏิบัติงานทั่วไป (MT 3.3.2)\n- สวมอุปกรณ์ป้องกันอันตรายเพิ่มเติม หากทำงานมีความเสี่ยงสูง (MT 3.3.3)" }
+          ]
+        },
+        {
+          section: "4. การจัดซื้อและใช้บริการภายนอก",
+          items: [
+            { id: "mt_35", text: "35. มีระเบียบปฏิบัติเกี่ยวกับการจัดซื้อและใช้บริการภายนอก กำหนดหลักเกณฑ์พิจารณาด้านคุณภาพ เช่น เกณฑ์การตรวจรับ เกณฑ์ประเมินผู้ขาย (MT 4.1.1)" },
+            { id: "mt_36", text: "36. มีบันทึกการตรวจสอบและตรวจรับเครื่องมือ วัสดุ บริการภายนอก ตาม FEFO (MT 4.1.2)\n- มีบัญชีรายชื่อบริษัทที่ผ่านเกณฑ์ (MT 4.1.3)\n- มีแผนการจัดซื้อที่มีการทบทวนทุกปี (MT 4.1.4)" },
+            { id: "mt_37", text: "37. มีบันทึกการประเมินผู้ขายและผู้ให้บริการภายนอก อย่างน้อยปีละ 1 ครั้ง เก็บรักษาบันทึกและสื่อสารให้ผู้ขาย (MT 4.1.5)" },
+            { id: "mt_38", text: "38. ห้องปฏิบัติการรับส่งต่อต้องมีสถานะถูกต้องตามกฎหมาย และได้รับรองระบบคุณภาพ LA (MT 4.2.1)\n- มีระเบียบปฏิบัติและหลักเกณฑ์การคัดเลือกห้องปฏิบัติการรับส่งต่อ (MT 4.2.2)\n- มีบัญชีรายชื่อห้องปฏิบัติการรับส่งต่อ และแจ้งผู้ใช้บริการทราบ (MT 4.2.3)" },
+            { id: "mt_39", text: "39. รายงานผลจากห้องปฏิบัติการรับส่งต่อ มีเอกลักษณ์ชัดเจน เป็นเอกสารตามกฎหมาย (MT 4.2.4)\n- ตรวจสอบความถูกต้องและส่งรายงานโดยไม่มีการแก้ไขเปลี่ยนแปลง (MT 4.2.5)\n- มีการทบทวนข้อตกลงที่มีต่อห้องปฏิบัติการรับส่งต่อตามช่วงเวลา (MT 4.2.7)" }
+          ]
+        },
+        {
+          section: "5.1 สถานที่ สภาวะแวดล้อม ฯ",
+          items: [
+            { id: "mt_40", text: "40. มีพื้นที่ปฏิบัติงานเพียงพอ และสะดวก โครงสร้างอาคารมั่นคง พื้นไม่ลื่น (MT 5.1.1.1)\n- มีสิ่งอำนวยความสะดวก ไฟฟ้า น้ำ แสงสว่าง อ่างล้างมือเพียงพอ (MT 5.1.1.2)\n- ควบคุมการเข้าออกพื้นที่ปฏิบัติงาน (MT 5.1.1.3)" },
+            { id: "mt_41", text: "41. มีการออกแบบและบริหารจัดการการไหลเวียนของงานให้สะดวกและปลอดภัย (MT 5.1.1.4)\n- แยกพื้นที่ปฏิบัติงานหรือกิจกรรมที่อาจส่งผลกระทบกัน (MT 5.1.1.5)" },
+            { id: "mt_42", text: "42. มีสถานที่ให้บริการจัดเก็บตัวอย่างผู้ป่วยที่เหมาะสม สะดวก ปลอดภัย แยกจากส่วนวิเคราะห์ มีภาชนะติดป้าย biohazard (MT 5.1.1.6)\n- มีสถานที่จัดเก็บสไลด์ เชื้อ ตัวอย่างหลังวิเคราะห์ สารเคมีอันตราย (MT 5.1.1.7)" },
+            { id: "mt_43", text: "43. มีพื้นที่พักสำหรับบุคลากรเพียงพอ แยกจากพื้นที่ปฏิบัติการทดสอบ (MT 5.1.1.8)\n- มีการรักษาพื้นที่ปฏิบัติงานให้สะอาดเรียบร้อย (MT 5.1.1.9)" },
+            { id: "mt_44", text: "44. มีสภาวะแวดล้อมที่เหมาะสม เช่น เสียง ระบายอากาศ ควบคุมอุณหภูมิห้อง (MT 5.1.2.1)\n- ติดตามและบันทึกสภาวะแวดล้อมที่อาจมีผลกระทบต่อคุณภาพ เช่น อุณหภูมิตู้เย็น (MT 5.1.2.2)" },
+            { id: "mt_45", text: "45. มีวิธีป้องกันการติดเชื้อ มีชุดเก็บขยะฉุกเฉิน (spill kit) และสารเคมีอันตราย (MT 5.1.3.2)\n- มีป้ายสัญลักษณ์ biohazard/สารเคมีอันตราย เตือนให้ระวัง (MT 5.1.3.3)\n- มีชุดปฐมพยาบาลเบื้องต้น (First aid kit) พร้อมใช้งาน (MT 5.1.3.4)\n- มีแนวทางระงับอัคคีภัย ถังดับเพลิง ทางหนีไฟ (MT 5.1.3.5)\n- มีระบบสื่อสาร แจ้งเหตุที่มีประสิทธิภาพ (MT 5.1.3.6)" },
+            { id: "mt_46", text: "46. มีคู่มือ/แนวปฏิบัติความปลอดภัยในห้องปฏิบัติการ ครอบคลุมปัจจัยเสี่ยง การใช้เครื่องมือ การปฐมพยาบาล (MT 5.1.3.7)\n- มีการป้องกันและแก้ไขอุบัติเหตุ ประเมินผลและบันทึกหลักฐาน (MT 5.1.3.8)\n- มีบันทึกอบรมความปลอดภัยให้บุคลากรทุกคนและผู้มาฝึกงาน (MT 5.1.3.9)\n- มีการตรวจติดตามระบบความปลอดภัย อย่างน้อยปีละ 1 ครั้ง และรายงานผู้บริหาร (MT 5.1.3.10)" }
+          ]
+        },
+        {
+          section: "5.2 การประกันคุณภาพการวิเคราะห์",
+          items: [
+            { id: "mt_47", text: "47. มีระเบียบปฏิบัติการจัดทำระบบควบคุมคุณภาพภายใน (IQC) ครอบคลุมทุกรายการทดสอบ และช่วงค่าคลินิก (MT 5.2.1.1)" },
+            { id: "mt_48", text: "48. มีระบบติดตามและประเมินผล IQC อย่างสม่ำเสมอด้วยกราฟ/รูปแบบที่สะดวก หากไม่ผ่านเกณฑ์ต้องหาสาเหตุ แก้ไขและป้องกัน (MT 5.2.1.2)\n- มีบันทึกการติดตาม การแก้ไขและป้องกัน (MT 5.2.1.3)" },
+            { id: "mt_49", text: "49. มีบันทึกข้อมูลที่เกี่ยวข้องกับการควบคุมคุณภาพภายใน เช่น ข้อมูลสารควบคุม ผลการควบคุม (MT 5.2.1.4)" },
+            { id: "mt_50", text: "50. มีแผนเข้าร่วมโครงการ EQAS/PT ครอบคลุมรายการทดสอบ (อย่างน้อยการทดสอบละ 1 โครงการ) โดยใช้วิธีวิเคราะห์เดียวกับผู้ป่วย ไม่ส่งต่อห้องปฏิบัติการอื่นแทน (MT 5.2.2.1)" },
+            { id: "mt_51", text: "51. กรณีที่รายการทดสอบใดไม่มีโครงการ EQAS/PT ให้แลกเปลี่ยนตัวอย่างกับห้องปฏิบัติการอื่นที่ใช้วิธีเหมือนกัน อย่างน้อย 3 แห่ง 2 ครั้ง/ปี (MT 5.2.2.2)\n- หากทำไม่ได้ ต้องมีกลไกอื่น เช่น split sample หรือประเมินบุคลากรต่างคน (MT 5.2.2.3)" },
+            { id: "mt_52", text: "52. มีบันทึกปฏิบัติการแก้ไข ในกรณีผลดำเนินการ EQAS/PT ไม่อยู่ในเกณฑ์ หรือเปรียบเทียบผลมีปัญหา (MT 5.2.2.1 ค, 5.2.2.2 ข)" },
+            { id: "mt_53", text: "53. ระบบการวิเคราะห์ต้องสอบกลับได้ (measurement traceability) ถึงค่ามาตรฐานสากล (SI unit) หรือใช้วัสดุอ้างอิงที่มีใบรับรอง (MT 5.2.3)" },
+            { id: "mt_54", text: "54. กรณีใช้วิธีวิเคราะห์หลายวิธี หรือเครื่องมือหลายเครื่องในรายการเดียวกัน ต้องมีกลไกศึกษาเปรียบเทียบผลวิเคราะห์ และมีบันทึกรายงานปัญหา/การแก้ไข (MT 5.2.4)" }
+          ]
+        },
+        {
+          section: "5.3 ขั้นตอนก่อนการวิเคราะห์",
+          items: [
+            { id: "mt_55", text: "55. มีคู่มือใช้บริการและจัดเก็บตัวอย่างตรวจ เป็นเอกสารควบคุม ระบุข้อมูลครบถ้วน เช่น สถานที่ รายการทดสอบ การเตรียมตัวผู้ป่วย การจัดเก็บ ระยะเวลารายงานผล (MT 5.3.1.1)\n- มีการทบทวนรายละเอียดในคู่มือใช้บริการ อย่างน้อยปีละ 1 ครั้ง หรือเมื่อมีการเปลี่ยนแปลง (MT 5.3.1.2)" },
+            { id: "mt_56", text: "56. การขอส่งตรวจ ต้องมีข้อมูลเพียงพอเพื่อชี้บ่งผู้ป่วย (HN, ชื่อ, อายุ) และข้อมูลผู้ส่งตรวจ หากไม่ครบถ้วน ต้องประสานแพทย์ผู้สั่ง (MT 5.3.2.1)\n- กรณีคดีความ เช่น สารเสพติด ต้องมีบันทึกยินยอมตรวจ และระบบยืนยันตัวบุคคล (MT 5.3.2.2)" },
+            { id: "mt_57", text: "57. การเก็บตัวอย่างตรวจ มีการชี้บ่งผู้ป่วยและอธิบายการเตรียมตัวก่อนจัดเก็บ (MT 5.3.2.3)\n- มีการชี้บ่งชื่อผู้เก็บตัวอย่าง วันที่และเวลาที่เก็บ (MT 5.3.2.4)" },
+            { id: "mt_58", text: "58. มีการชี้บ่งตัวอย่างตรวจ และใบส่งตรวจ ให้สอบกลับไปยังผู้ป่วยแต่ละคน ในแต่ละวัน/เวลาได้ (MT 5.3.2.5)\n- ควบคุมวิธีการนำส่งตัวอย่าง ภายในเวลาและอุณหภูมิที่เหมาะสม (MT 5.3.2.6)" },
+            { id: "mt_59", text: "59. กำหนดหลักเกณฑ์การรับ/ปฏิเสธตัวอย่าง มีบันทึกหลักฐานระบุรายละเอียดปัญหา (MT 5.3.3.1)\n- กรณีตัวอย่างไม่สมบูรณ์/เป็นอันตราย ต้องแจ้งผู้ส่งและหามาตรการป้องกันการเกิดซ้ำ (MT 5.3.3.2)" },
+            { id: "mt_60", text: "60. กำหนดแนวปฏิบัติในการรับตัวอย่างกรณีเร่งด่วน-ฉุกเฉิน และส่งตรวจทางวาจา/โทรศัพท์ (MT 5.3.3.3)\n- กำหนดผู้ตรวจสอบใบส่งตรวจและตัวอย่างเริ่มต้น (MT 5.3.3.4)\n- มีระบบลงทะเบียนรับตัวอย่าง ระบุวันเวลาที่รับ ชนิดตัวอย่าง ชื่อผู้รับ (MT 5.3.3.5)" },
+            { id: "mt_61", text: "61. มีวิธีการเตรียมตัวอย่างก่อนวิเคราะห์ที่ถูกต้อง และสอบกลับตัวอย่างที่แบ่งมาไปยังตัวอย่างเริ่มต้นได้ (MT 5.3.3.6)\n- หากพบปัญหาชี้บ่งตัวอย่างและไม่สามารถเก็บใหม่ได้ (ขั้นวิกฤต) อาจนำมาวิเคราะห์แต่ไม่รายงานผลจนกว่าจะชี้บ่งได้ถูกต้อง (MT 5.3.3.7)" },
+            { id: "mt_62", text: "62. มีวิธีการเก็บรักษาตัวอย่างก่อนการวิเคราะห์ไว้ในช่วงเวลาและสภาวะที่เหมาะสม (MT 5.3.3.8)\n- มีการทบทวนปริมาณตัวอย่างที่ต้องการ และแจ้งผู้จัดเก็บให้ส่งมาเพียงพอ (MT 5.3.3.9)" }
+          ]
+        },
+        {
+          section: "5.4 ขั้นตอนการวิเคราะห์",
+          items: [
+            { id: "mt_63", text: "63. ใช้วิธีวิเคราะห์ที่เป็นไปตามมาตรฐานที่ยอมรับ มีข้อมูลการสอบทวนวิธีวิเคราะห์ (method validation) แสดงความเที่ยงตรง ความถูกต้อง (MT 5.4.1.1 ก)\n- หากใช้วิธีวิเคราะห์ที่กำหนดขึ้นเอง/ดัดแปลง ต้องสอบทวนเทียบเคียงวิธีสากลและทำคู่มือปฏิบัติ (MT 5.4.1.1 ข)" },
+            { id: "mt_64", text: "64. มีข้อมูลการทวนสอบวิธีวิเคราะห์ (method verification) ยืนยันว่าเหมาะสมกับงานบริการ (MT 5.4.1.1 ค)" },
+            { id: "mt_65", text: "65. มีการทบทวนวิธีวิเคราะห์ อย่างน้อยปีละ 1 ครั้ง และบันทึกไว้ (MT 5.4.1.2)\n- มีการทบทวนค่าอ้างอิง อย่างน้อยปีละ 1 ครั้ง หรือเมื่อเปลี่ยนวิธี (MT 5.4.1.3)" },
+            { id: "mt_66", text: "66. แจ้งวิธีวิเคราะห์ที่ใช้แก่ผู้ใช้บริการ (MT 5.4.1.4)\n- ถ้าเปลี่ยนวิธีวิเคราะห์ต้องแจ้งผู้ใช้บริการเป็นลายลักษณ์ก่อน (MT 5.4.1.5)" },
+            { id: "mt_67", text: "67. คุณลักษณะของวิธีวิเคราะห์แต่ละวิธีต้องเหมาะสมสอดคล้องตามวัตถุประสงค์การใช้งานและผู้รับบริการ (MT 5.4.2)" },
+            { id: "mt_68", text: "68. มีคู่มือวิธีปฏิบัติงาน ณ จุดปฏิบัติงาน (อาจเป็นแผ่นป้ายย่อ) หากเปลี่ยนน้ำยา/วิธีการ ต้องปรับปรุงแก้ไขและสื่อสารผู้ใช้งาน (MT 5.4.3)" }
+          ]
+        },
+        {
+          section: "5.5 ขั้นตอนหลังการวิเคราะห์",
+          items: [
+            { id: "mt_69", text: "69. มีระบบ/วิธีการตรวจสอบและรับรองผลวิเคราะห์ โดยผู้มีอำนาจตรวจสอบ/นักเทคนิคการแพทย์ ตรวจสอบข้อมูลผู้ป่วยและทางคลินิก (MT 5.5.1.1)\n- หากปฏิบัติงานคนเดียว ให้มีระบบตรวจสอบผลย้อนหลังภายใน 24 ชม. (MT 5.5.1.2)\n- หากรายงานผลคลาดเคลื่อน ต้องค้นหาสาเหตุและแก้ไข (MT 5.5.1.4)" },
+            { id: "mt_70", text: "70. กรณีระบบเลือกและรายงานผลอัตโนมัติ (Automated selection and reporting) ต้องมีระเบียบปฏิบัติ ตรวจสอบความถูกต้อง แจ้งระบุในใบรายงาน และสามารถหยุดระบบอัตโนมัติได้เมื่อจำเป็น (MT 5.5.1.3)" },
+            { id: "mt_71", text: "71. มีวิธีเก็บรักษาตัวอย่างหลังวิเคราะห์ ตามระยะเวลาและสภาวะที่กำหนด เพื่อนำมาทวนสอบ/วิเคราะห์ซ้ำได้ (MT 5.5.2.1)\n- กรณีตัวอย่างคดีความ/ติดเชื้อร้ายแรง มีวิธีเก็บรักษาที่ปลอดภัย (MT 5.5.2.2)\n- มีวิธีทำลายตัวอย่างที่เหลือและขยะติดเชื้ออย่างปลอดภัย ตามกฎหมายและบันทึกได้ (MT 5.5.3.1, 5.5.3.2, 5.5.3.3)" }
+          ]
+        },
+        {
+          section: "5.6 การรายงานผล",
+          items: [
+            { id: "mt_72", text: "72. มีระเบียบปฏิบัติ ขั้นตอนการรายงานผล ระยะเวลา ผู้รายงาน ผู้รับรายงาน ทั้งทั่วไปและฉุกเฉิน (MT 5.6.1.1)\n- กรณีรายงานทางโทรศัพท์ ต้องมีบันทึกและส่งรายงานฉบับจริงตามไป\n- การใช้ Tele-Med Labs ต้องปฏิบัติตามมาตรฐานสภาเทคนิคการแพทย์" },
+            { id: "mt_73", text: "73. รายงานผลโดยใช้คำศัพท์ การเรียกชื่อ และหน่วยที่เป็นสากลนิยม (MT 5.6.1.2)" },
+            { id: "mt_74", text: "74. กำหนดระยะเวลารายงานผล (TAT) ทุกชนิดการทดสอบ มีแนวทางกรณีรายงานผลล่าช้า นำเสียงสะท้อนมาปฏิบัติการแก้ไข (MT 5.6.1.3)" },
+            { id: "mt_75", text: "75. กำหนด “ค่าวิกฤต (critical result)” และ “ค่าที่ต้องรายงานทันที (alert lab)” ร่วมกับแพทย์ (MT 5.6.1.4)\n- มีวิธีรายงานผลค่าวิกฤติ บันทึกเวลา ผู้รายงาน ผู้รับรายงาน ผลการดำเนินการ (MT 5.6.1.5)" },
+            { id: "mt_76", text: "76. รายงานผลเป็นเอกสารตามกฎหมาย ผู้ประกอบวิชาชีพต้องลงนามรับรองผลในใบรายงาน (ระบุตัวตนระบบอิเล็กทรอนิกส์ได้) (MT 5.6.2.1)\n- มีข้อมูลครบถ้วน เช่น ชื่อผู้ป่วย ชนิดตัวอย่าง ค่าอ้างอิง เลข ท.น. วันเวลา (MT 5.6.2.2)" },
+            { id: "mt_77", text: "77. กรณีจำเป็นต้องวิเคราะห์ตัวอย่างที่ไม่เป็นไปตามเกณฑ์ ต้องระบุสภาพปัญหา/ข้อควรระวัง ในการแปลผลในใบรายงาน (MT 5.6.2.3)" },
+            { id: "mt_78", text: "78. มีการเก็บรักษาสำเนาข้อมูลรายงานผล ให้สามารถเรียกกลับมาใช้งานได้ กำหนดระยะเวลาตามระเบียบ (MT 5.6.2.4)" },
+            { id: "mt_79", text: "79. มีนโยบายและระเบียบปฏิบัติในการแก้ไขรายงานผล ระบุผู้มีอำนาจ และระบุคำว่า 'รายงานฉบับแก้ไข' (MT 5.6.3.1)\n- หากเป็นกระดาษให้ขีดฆ่า เขียนใหม่ ลงนาม ห้ามใช้ลิควิดลบ (MT 5.6.3.2)\n- ระบบสารสนเทศ ต้องสอบกลับได้ถึงผู้แก้ไขและผลเดิม (MT 5.6.3.3)" }
+          ]
+        },
+        {
+          section: "6. เอกสารคุณภาพและบันทึก",
+          items: [
+            { id: "mt_80", text: "80. กำหนดชนิด ลำดับชั้นของเอกสารคุณภาพ ระยะเวลาจัดเก็บ และวิธีการทำลายเอกสาร เป็นลายลักษณ์อักษร (MT 6.1.1)" },
+            { id: "mt_81", text: "81. กำหนดเอกลักษณ์ของเอกสารคุณภาพ หน้าปกต้องมีรหัส วันที่ประกาศ ฉบับที่ ผู้จัดทำ ผู้อนุมัติ เพื่อการสอบกลับได้ (MT 6.1.2)" },
+            { id: "mt_82", text: "82. มีวิธีการควบคุมเอกสารคุณภาพ (MT 6.1.3)\n- มีบัญชีเอกสารคุณภาพ (Master list)\n- มีการทบทวนเอกสาร อย่างน้อยปีละ 1 ครั้ง\n- เอกสารยกเลิกต้องประทับตราหรือแยกออกให้ชัดเจน" },
+            { id: "mt_83", text: "83. มีการกำหนดชนิดของบันทึกคุณภาพและบันทึกวิชาการ ให้ถูกต้องครบถ้วน อ่านง่าย สืบค้นง่าย ปลอดภัย (MT 6.2)\n- กำหนดการจัดเก็บ การจำแนก ระยะเวลาจัดเก็บ และวิธีการทำลายโดยรักษาความลับ" },
+            { id: "mt_84", text: "84. มีระบบการควบคุมข้อมูลในระบบสารสนเทศห้องปฏิบัติการ (LIS) ครอบคลุมผู้เข้าถึงระบบและการป้องกัน (MT 6.3)\n- กำหนดการสำรองข้อมูล (backup) ป้องกัน Cyber attack และการรับมือกรณีระบบล่ม\n- สุ่มตรวจความถูกต้องครบถ้วนกรณีเชื่อมต่อกับฐานข้อมูลองค์กรหลัก" }
+          ]
+        },
+        {
+          section: "7. การควบคุมสิ่งไม่สอดคล้อง/ความเสี่ยง",
+          items: [
+            { id: "mt_85", text: "85. กำหนดระเบียบปฏิบัติเพื่อค้นหาสิ่งที่ไม่สอดคล้องกับข้อกำหนด และบริหารความเสี่ยง มีการบันทึกอุบัติการณ์ (Miss และ Near Miss) (MT 7.1.1)\n- กำหนดวิธีระบุระดับความเสี่ยง (ความถี่ ผลกระทบ แนวโน้ม) (MT 7.1.2)" },
+            { id: "mt_86", text: "86. กำหนดวิธี/ผู้รับผิดชอบบันทึกอุบัติการณ์ ควบคุม ป้องกัน และจัดการปัญหาในเบื้องต้น (MT 7.1.3)\n- นำข้อมูลมาวิเคราะห์เชิงสถิติ (MT 7.1.4)\n- กำหนดเกณฑ์และวิธีการค้นหาสาเหตุที่แท้จริง (RCA) (MT 7.1.5)" },
+            { id: "mt_87", text: "87. มีกิจกรรมปฏิบัติการแก้ไข (corrective action) วิเคราะห์สาเหตุที่แท้จริง บันทึกและติดตามประเมินผล เพื่อป้องกันการเกิดซ้ำ (MT 7.2)" },
+            { id: "mt_88", text: "88. มีกิจกรรมปฏิบัติการป้องกัน (preventive action) จากข้อมูลอุบัติการณ์เชิงรุก (near miss) วางแผนป้องกัน และติดตามประเมินประสิทธิผล (MT 7.3)" }
+          ]
+        },
+        {
+          section: "8. การตรวจติดตามภายใน",
+          items: [
+            { id: "mt_89", text: "89. กำหนดแผนการตรวจติดตามภายใน (Internal Audit) ระบบคุณภาพและความปลอดภัย อย่างน้อยปีละ 1 ครั้ง ระบุผู้ตรวจ วิธีการ และระยะเวลาการแก้ไข (MT 8.1.1)" },
+            { id: "mt_90", text: "90. ผู้ตรวจติดตามภายในต้องผ่านการอบรมเทคนิคการตรวจติดตาม และไม่มีผลประโยชน์ทับซ้อนกับหน่วยงานที่รับตรวจ (MT 8.1.2)" },
+            { id: "mt_91", text: "91. กำหนดสาระสำคัญของการตรวจติดตามครอบคลุม ระบบบริหาร เทคนิควิชาการ ความปลอดภัย (MT 8.2.1)\n- มีบันทึกรายงานสิ่งที่ไม่สอดคล้อง (CAR) โอกาสพัฒนา แจ้งห้องปฏิบัติการ (MT 8.2.2)" },
+            { id: "mt_92", text: "92. มีบันทึกปฏิบัติการแก้ไข ป้องกัน แสดงหลักฐานการแก้ไขโอกาสพัฒนาให้เสร็จในกำหนด (MT 8.2.3)\n- สรุปผลการตรวจติดตามเสนอผู้บริหารเพื่อทบทวนระบบคุณภาพ (MT 8.3)" }
+          ]
+        },
+        {
+          section: "9. กระบวนการพัฒนาคุณภาพอย่างต่อเนื่อง",
+          items: [
+            { id: "mt_93", text: "93. กำหนดแผนการทบทวนระบบบริหารคุณภาพ และการให้บริการตรวจวิเคราะห์ อย่างน้อยปีละ 1 ครั้ง (MT 9.1.1)" },
+            { id: "mt_94", text: "94. มีบันทึกรายงานผลการทบทวนระบบบริหารคุณภาพ เพื่อนำไปวางแผนปฏิบัติการปีถัดไป (MT 9.1.2) ครอบคลุม ทรัพยากร กิจกรรม ผลลัพธ์ (MT 9.1.2.1 - 9.1.2.4)" },
+            { id: "mt_95", text: "95. นำผลการทบทวน ปัญหา อุปสรรค ไปเป็นข้อมูลวางแผนปรับปรุงพัฒนา (MT 9.1.3)\n- มีการสื่อสารผลทบทวนไปยังบุคลากร (MT 9.1.4)\n- นำสรุปเสนอผู้บริหารเพื่อพิจารณาสนับสนุนทรัพยากร (MT 9.1.5)" },
+            { id: "mt_96", text: "96. กำหนดกิจกรรมพัฒนาคุณภาพและประเด็นโอกาสพัฒนา พิจารณาจากผลทบทวน ความเสี่ยง ความต้องการผู้รับบริการ (MT 9.2.1)\n- นำประเด็นมาวางแผนกิจกรรมพัฒนาคุณภาพ และดำเนินการตามแผน (MT 9.2.2)" },
+            { id: "mt_97", text: "97. มีการพัฒนาคุณภาพร่วมกันระหว่างสาขาวิชาชีพที่เกี่ยวข้อง เช่น ดูแล POCT การงดบุหรี่ (MT 9.2.3)\n- ติดตามประเมินประสิทธิผลกิจกรรมและนำไปพัฒนาต่อเนื่อง (MT 9.2.4)" }
+          ]
+        },
+        {
+          section: "10. การทบทวนการให้บริการและผู้รับบริการ",
+          items: [
+            { id: "mt_98", text: "98. กำหนดระเบียบปฏิบัติการทบทวนข้อตกลงการให้บริการ กับผู้ใช้บริการ อย่างน้อยปีละ 1 ครั้ง ครอบคลุมขอบเขต เวลา ศักยภาพ และมีบันทึกเป็นลายลักษณ์อักษร (MT 10.1)" },
+            { id: "mt_99", text: "99. กำหนดให้มีที่ปรึกษาของห้องปฏิบัติการ และให้บริการคำปรึกษาของนักเทคนิคการแพทย์ มีบันทึกการสื่อสารเป็นหลักฐาน (MT 10.2)\n- มีระเบียบปฏิบัติจัดการข้อร้องเรียน บันทึกผลการตรวจสอบ ปฏิบัติการแก้ไข และนำไปพัฒนาคุณภาพ (MT 10.3)" },
+            { id: "mt_100", text: "100. มีระเบียบ/วิธีปฏิบัติ ในการสำรวจความพึงพอใจของผู้รับบริการ อย่างน้อยปีละ 1 ครั้ง และมีจำนวนตัวอย่างเพียงพอ (MT 10.4)\n- นำข้อมูลสำรวจมาตอบสนองความต้องการเพื่อพัฒนาคุณภาพงานบริการอย่างต่อเนื่อง (MT 10.5)" }
+          ]
+        }
+      ];
+
+      // --- In-App Camera Component ---
+      function CameraModal({ isOpen, onClose, onCapture }) {
+        const videoRef = useRef(null);
+        const [error, setError] = useState('');
+
+        useEffect(() => {
+          let stream = null;
+          if (isOpen) {
+            setError('');
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+               setError('อุปกรณ์ไม่รองรับกล้องในแอป กรุณาใช้ปุ่ม "อัปโหลดไฟล์/รูป" แทน'); return;
+            }
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+              .then(s => { 
+                stream = s; 
+                if (videoRef.current) {
+                  videoRef.current.srcObject = s; 
+                  videoRef.current.play().catch(e => console.log("Play interrupted", e));
+                }
+              })
+              .catch(err => { setError('ไม่สามารถเปิดกล้องได้ ตรวจสอบสิทธิ์การเข้าถึงกล้อง'); });
+          }
+          return () => { if (stream) stream.getTracks().forEach(t => t.stop()); };
+        }, [isOpen]);
+
+        if (!isOpen) return null;
+
+        const takePhoto = () => {
+          if (videoRef.current && videoRef.current.readyState >= 2) {
+            let width = videoRef.current.videoWidth;
+            let height = videoRef.current.videoHeight;
+            if (!width || !height) return;
+
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 800; // ลดขนาดลงเพื่อป้องกัน Memory Crash บนมือถือ
+            if (width > MAX_WIDTH) { 
+              height = Math.round((height * MAX_WIDTH) / width); 
+              width = MAX_WIDTH; 
+            }
+            canvas.width = width; 
+            canvas.height = height;
+            
+            try {
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(videoRef.current, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.5); // บีบอัด 50%
+              onCapture(dataUrl);
+            } catch (err) {
+              alert('ไม่สามารถประมวลผลรูปภาพได้: ' + err.message);
+            }
+          }
+        };
+
+        return (
+          <div className="fixed inset-0 z-[100] bg-black flex flex-col">
+            {error ? (
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <AlertCircle className="w-16 h-16 text-rose-500 mb-4" />
+                <p className="text-white mb-6">{error}</p>
+                <button type="button" onClick={onClose} className="px-6 py-3 bg-slate-800 text-white rounded-xl">ยกเลิก</button>
+              </div>
+            ) : (
+              <>
+                <div className="relative flex-1 bg-black overflow-hidden flex items-center justify-center">
+                  <video ref={videoRef} autoPlay playsInline className="absolute inset-0 w-full h-full object-contain" />
+                </div>
+                <div className="bg-black pb-10 pt-4 px-6 flex justify-between items-center z-10">
+                  <button type="button" onClick={onClose} className="text-white px-4 py-2 font-medium">ยกเลิก</button>
+                  <button type="button" onClick={takePhoto} className="w-20 h-20 bg-white rounded-full border-4 border-slate-300 flex items-center justify-center">
+                     <div className="w-16 h-16 rounded-full border border-slate-200"></div>
+                  </button>
+                  <div className="w-16"></div>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      }
+
+      // --- Main App ---
+      function App() {
+        const [isAuthenticated, setIsAuthenticated] = useState(false);
+        const [username, setUsername] = useState('');
+        const [password, setPassword] = useState('');
+        const [role, setRole] = useState(''); // 'user', 'admin'
+        const [authError, setAuthError] = useState('');
+
+        const [assessments, setAssessments] = useState([]);
+        const [isOnline, setIsOnline] = useState(navigator.onLine);
+        
+        const [view, setView] = useState('list'); 
+        const [editingId, setEditingId] = useState(null);
+        const [currentReport, setCurrentReport] = useState(null);
+        const [searchQuery, setSearchQuery] = useState('');
+        const [activeSectionIndex, setActiveSectionIndex] = useState(0); 
+        const [activeCameraItem, setActiveCameraItem] = useState(null);
+        
+        const [sheetUrl, setSheetUrl] = useState(localStorage.getItem('smart_la_url') || '');
+        const [isSyncing, setIsSyncing] = useState(false);
+        
+        const [formData, setFormData] = useState({
+          hospitalName: '', labName: '', date: new Date().toISOString().split('T')[0], 
+          assessor: '', headOfDepartment: '', scores: {}, evidence: {}, attachments: {}, status: 'draft', 
+          sectionAssessors: {}, sectionSelfAssessors: {}, sectionDates: {},
+          commendations: '', observations: '', isApproved: false
+        });
+
+        useEffect(() => {
+          const savedData = localStorage.getItem('smart_la_data');
+          if (savedData) try { setAssessments(JSON.parse(savedData)); } catch (e) { }
+          
+          const authUser = sessionStorage.getItem('la_user');
+          const authRole = sessionStorage.getItem('la_role');
+          if (authUser && authRole) { setIsAuthenticated(true); setUsername(authUser); setRole(authRole); }
+
+          window.addEventListener('online', () => setIsOnline(true));
+          window.addEventListener('offline', () => setIsOnline(false));
+        }, []);
+
+        useEffect(() => {
+          if (assessments.length > 0) localStorage.setItem('smart_la_data', JSON.stringify(assessments));
+          else localStorage.removeItem('smart_la_data');
+        }, [assessments]);
+
+        const handleLogin = (e) => {
+          e.preventDefault();
+          if (username === 'admin' && password === 'admin') {
+            setRole('admin'); setIsAuthenticated(true);
+            sessionStorage.setItem('la_user', 'admin'); sessionStorage.setItem('la_role', 'admin');
+          } else if (username && password === '1234') {
+            setRole('user'); setIsAuthenticated(true);
+            sessionStorage.setItem('la_user', username); sessionStorage.setItem('la_role', 'user');
+          } else setAuthError('Username/Password ไม่ถูกต้อง');
+        };
+
+        const handleLogout = () => { sessionStorage.clear(); setIsAuthenticated(false); setUsername(''); setPassword(''); };
+
+        const syncToGoogleSheets = async (report) => {
+          if (!isOnline) { alert('คุณอยู่ในโหมดออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ต'); return; }
+          if (!sheetUrl) { alert('กรุณาตั้งค่า Google Sheets URL ก่อน (ไอคอน ⚙️)'); return; }
+          setIsSyncing(true);
+          try {
+            let earned = 0, total = 0, summary = { Y: 0, P: 0, N: 0, NA: 0 };
+            checklistSchema.forEach(sec => sec.items.forEach(item => {
+              const score = report.scores[item.id];
+              if (summary[score] !== undefined) summary[score]++;
+              if (score === 'Y') { earned += 1; total += 1; }
+              else if (score === 'P') { earned += 0.5; total += 1; }
+              else if (score === 'N') { total += 1; }
+            }));
+            const payload = {
+              id: report.id, hospitalName: report.hospitalName, labName: report.labName,
+              date: report.date, assessor: report.assessor, headOfDepartment: report.headOfDepartment, status: report.status,
+              percentage: total > 0 ? Math.round((earned / total) * 100) : 0,
+              scores: report.scores, evidence: report.evidence, sectionAssessors: report.sectionAssessors,
+              sectionSelfAssessors: report.sectionSelfAssessors, sectionDates: report.sectionDates,
+              attachments: report.attachments, commendations: report.commendations, observations: report.observations
+            };
+            const res = await fetch(sheetUrl, { method: 'POST', body: JSON.stringify(payload) });
+            const result = await res.json();
+            if (result.status === 'success') {
+              alert('ส่งข้อมูลและรูปภาพสำเร็จ!');
+              const updated = assessments.map(a => a.id === report.id ? { ...a, status: 'released' } : a);
+              setAssessments(updated); setCurrentReport({...report, status: 'released'});
+            } else alert('เกิดข้อผิดพลาด: ' + result.message);
+          } catch (error) { alert('เชื่อมต่อไม่สำเร็จ'); } 
+          finally { setIsSyncing(false); }
+        };
+
+        const handleSave = (targetStatus) => {
+          if (!formData.hospitalName) { alert("กรุณากรอกชื่อหน่วยงาน"); return; }
+          const dataToSave = { ...formData, status: targetStatus };
+          if (editingId) setAssessments(assessments.map(a => a.id === editingId ? { ...dataToSave, id: editingId } : a));
+          else setAssessments([{ ...dataToSave, id: Date.now().toString() }, ...assessments]);
+          setView('list');
+        };
+
+        const handleFinishForm = () => {
+          const missing = [];
+          checklistSchema.forEach(sec => {
+            sec.items.forEach(item => {
+              if (!formData.scores[item.id]) missing.push(item.id.replace('mt_', ''));
+            });
+          });
+
+          if (missing.length > 0) {
+            const proceed = window.confirm(`⚠️ แจ้งเตือน: คุณยังไม่ได้ประเมินข้อดังต่อไปนี้\n\nข้อ ${missing.join(', ')}\n\nคุณต้องการดำเนินการต่อหรือไม่?`);
+            if (!proceed) return;
+          }
+
+          if (role === 'admin') {
+            setView('feedback');
+            window.scrollTo(0,0);
+          } else {
+            handleSave('draft');
+            alert('บันทึกข้อมูลแบบร่างสำเร็จ');
+          }
+        };
+
+        const resizeImage = (file) => new Promise(res => {
+          const reader = new FileReader(); reader.readAsDataURL(file);
+          reader.onload = e => {
+            const img = new Image(); img.src = e.target.result;
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              let w = img.width, h = img.height;
+              if (w > 800) { h = Math.round(h * 800 / w); w = 800; }
+              canvas.width = w; canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              res(canvas.toDataURL('image/jpeg', 0.6));
+            };
+          };
+        });
+
+        const handleFileUpload = async (itemId, e) => {
+          const files = Array.from(e.target.files);
+          if (!files.length) return;
+          const newAtt = [];
+          for (const f of files) {
+            let data = f.type.startsWith('image/') ? await resizeImage(f) : await new Promise(r => { const rd = new FileReader(); rd.onload = e => r(e.target.result); rd.readAsDataURL(f); });
+            newAtt.push({ id: Date.now()+Math.random(), name: f.name, type: f.type, data });
+          }
+          setFormData(p => ({ ...p, attachments: { ...p.attachments, [itemId]: [...(p.attachments[itemId] || []), ...newAtt] } }));
+        };
+
+        if (!isAuthenticated) {
+          return (
+            <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary-50 to-primary-200">
+              <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-300 border border-primary-100">
+                <div className="bg-primary-500 p-8 text-center relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-full bg-white opacity-10 transform -skew-y-6 scale-125"></div>
+                  <div className="absolute -top-10 -right-10 w-32 h-32 bg-white opacity-20 rounded-full blur-2xl"></div>
+                  <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-primary-300 opacity-40 rounded-full blur-2xl"></div>
+                  
+                  {/* แสดงสัญลักษณ์แทนโลโก้ในหน้า Login */}
+                  <div className="flex justify-center items-center gap-4 mb-6 relative z-10">
+                    <IconMOPH className="w-16 h-16 rotate-[-5deg] hover:rotate-0 transition-transform" />
+                    <IconMTC className="w-16 h-16 rotate-[5deg] hover:rotate-0 transition-transform" />
+                  </div>
+                  
+                  <h1 className="text-3xl font-bold text-slate-900 relative z-10 tracking-wide drop-shadow-sm">Smart LA-LAB</h1>
+                  <p className="text-slate-800 font-medium mt-1 relative z-10 bg-white/30 inline-block px-4 py-1 rounded-full text-sm shadow-sm">ระบบติดตามมาตรฐาน (MT-STD 65)</p>
+                </div>
+                <form onSubmit={handleLogin} className="p-8 space-y-6">
+                  {authError && <div className="bg-rose-50 text-rose-600 p-3 rounded-lg text-sm text-center font-medium border border-rose-100">{authError}</div>}
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Username</label>
+                    <input type="text" value={username} onChange={e=>setUsername(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-shadow" required/>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                    <input type="password" value={password} onChange={e=>setPassword(e.target.value)} className="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition-shadow" required/>
+                  </div>
+                  <button type="submit" className="w-full bg-primary-500 hover:bg-primary-600 text-slate-900 font-bold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg">เข้าสู่ระบบ</button>
+                </form>
+              </div>
+            </div>
+          );
+        }
+
+        const filteredList = assessments.filter(a => a.hospitalName.toLowerCase().includes(searchQuery.toLowerCase()));
+
+        return (
+          <div className="min-h-screen flex flex-col relative pb-20">
+            <header className="bg-white text-slate-800 py-3 px-4 sticky top-0 z-40 print:hidden shadow-sm border-b-4 border-primary-400">
+              <div className="max-w-7xl mx-auto flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                  {/* แสดงสัญลักษณ์ในหน้า Header */}
+                  <div className="flex items-center gap-2 p-1">
+                     <IconMOPH className="w-10 h-10" />
+                     <IconMTC className="w-10 h-10" />
+                  </div>
+                  <div>
+                    <h1 className="font-bold text-lg leading-tight text-primary-800">Smart LA-LAB</h1>
+                    <div className="text-xs flex items-center gap-2 mt-0.5">
+                      <span className="bg-primary-100 text-primary-800 px-2 py-0.5 rounded-full font-medium border border-primary-200">สิทธิ์: {role.toUpperCase()}</span>
+                      <span className={isOnline ? 'text-emerald-500 font-semibold flex items-center gap-1' : 'text-rose-500 font-semibold flex items-center gap-1'}><span className={`w-2 h-2 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>{isOnline ? 'Online' : 'Offline'}</span>
+                    </div>
+                  </div>
+                </div>
+                <button onClick={handleLogout} className="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-xl font-medium transition-colors">ออกจากระบบ</button>
+              </div>
+            </header>
+
+            <main className="flex-1 max-w-7xl mx-auto w-full p-4 md:p-6">
+              {/* Dashboard */}
+              {view === 'list' && (
+                <div className="space-y-4 animate-in fade-in duration-300">
+                  <div className="flex flex-col md:flex-row gap-4 justify-between">
+                    <div className="relative flex-1 max-w-md flex gap-2">
+                      <div className="relative flex-1">
+                        <Search className="absolute left-3 top-2.5 text-primary-500 w-5 h-5" />
+                        <input type="text" placeholder="ค้นหาหน่วยงาน..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500" />
+                      </div>
+                      {role === 'admin' && (
+                        <button onClick={() => {
+                          const url = prompt('ตั้งค่า Web App URL (ลงท้ายด้วย /exec):', sheetUrl);
+                          if(url!==null) { setSheetUrl(url); localStorage.setItem('smart_la_url', url); }
+                        }} className="p-2 bg-white border border-slate-200 rounded-xl hover:bg-primary-50 text-slate-600 transition-colors"><Settings className="w-5 h-5"/></button>
+                      )}
+                    </div>
+                    {role === 'user' && (
+                      <button onClick={() => {
+                        setFormData({ hospitalName:'', labName:'', date: new Date().toISOString().split('T')[0], assessor:'', headOfDepartment:'', scores:{}, evidence:{}, attachments:{}, status:'draft', sectionAssessors:{}, sectionSelfAssessors:{}, sectionDates:{}, commendations:'', observations:'', isApproved: false });
+                        setEditingId(null); setActiveSectionIndex(0); setView('form');
+                      }} className="bg-primary-500 text-slate-900 font-bold px-6 py-2 rounded-xl flex items-center gap-2 justify-center hover:bg-primary-600 transition-all shadow-sm"><Plus className="w-5 h-5"/> สร้างแบบประเมินใหม่</button>
+                    )}
+                  </div>
+
+                  <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-x-auto">
+                    <table className="w-full text-left whitespace-nowrap">
+                      <thead className="bg-primary-50/50 border-b border-slate-100">
+                        <tr>
+                          <th className="p-4 font-semibold text-slate-700">หน่วยงาน</th>
+                          <th className="p-4 font-semibold text-slate-700">{role === 'user' ? 'วันที่ประเมินตนเอง' : 'วันที่ประเมิน'}</th>
+                          {role === 'admin' && <th className="p-4 font-semibold text-slate-700">ผู้ประเมินตนเอง (รพ.)</th>}
+                          <th className="p-4 font-semibold text-slate-700">หัวหน้ากลุ่มงาน</th>
+                          {role === 'admin' && <th className="p-4 font-semibold text-slate-700">ผู้ตรวจประเมิน(หัวหน้าทีม)</th>}
+                          <th className="p-4 font-semibold text-slate-700">สถานะการประเมิน</th>
+                          <th className="p-4 font-semibold text-slate-700 text-center">จัดการ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredList.map(item => (
+                          <tr key={item.id} className="border-b border-slate-50 last:border-0 hover:bg-primary-50/30 transition-colors">
+                            <td className="p-4">
+                              <div className="font-bold text-slate-800">{item.hospitalName}</div>
+                              <div className="text-sm text-slate-500">{item.labName}</div>
+                            </td>
+                            <td className="p-4 text-slate-600">{item.date || '-'}</td>
+                            {role === 'admin' && <td className="p-4 text-slate-600">{item.sectionSelfAssessors?.['1. องค์กรและการบริหาร'] || '-'}</td>}
+                            <td className="p-4 text-slate-600">{item.headOfDepartment || '-'}</td>
+                            {role === 'admin' && <td className="p-4 text-slate-600">{item.assessor || '-'}</td>}
+                            <td className="p-4">
+                              {item.isApproved ? (
+                                <span className="px-3 py-1 bg-blue-100 text-blue-800 border border-blue-200 text-xs rounded-full font-bold flex items-center w-fit gap-1 shadow-sm">
+                                  <CheckShield className="w-3 h-3" /> อนุมัติแล้ว (Approved)
+                                </span>
+                              ) : item.status === 'released' ? (
+                                <span className="px-3 py-1 bg-rose-100 text-rose-700 border border-rose-200 text-xs rounded-full font-bold flex items-center w-fit gap-1 shadow-sm">
+                                  <AlertCircle className="w-3 h-3" /> รอการ Approve
+                                </span>
+                              ) : (
+                                <span className="px-3 py-1 bg-amber-100 text-amber-700 border border-amber-200 text-xs rounded-full font-bold flex items-center w-fit gap-1 shadow-sm">
+                                  <Edit className="w-3 h-3" /> แบบร่าง (Draft)
+                                </span>
+                              )}
+                            </td>
+                            <td className="p-4 text-center">
+                              <div className="flex justify-center gap-2">
+                                <button onClick={() => { setCurrentReport(item); setView('report'); }} className="p-2 text-primary-600 hover:bg-primary-100 rounded-lg transition-colors" title="ดูผล/พิมพ์"><PieChart className="w-5 h-5"/></button>
+                                <button onClick={() => { setFormData(item); setEditingId(item.id); setView('form'); }} className="p-2 text-emerald-600 hover:bg-emerald-100 rounded-lg transition-colors" title="แก้ไข"><Edit className="w-5 h-5"/></button>
+                                {role === 'admin' && <button onClick={() => { if(confirm('ยืนยันการลบข้อมูลนี้?')) setAssessments(assessments.filter(a=>a.id!==item.id)); }} className="p-2 text-rose-500 hover:bg-rose-100 rounded-lg transition-colors" title="ลบ"><Trash2 className="w-5 h-5"/></button>}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                        {filteredList.length === 0 && <tr><td colSpan={role === 'admin' ? "7" : "5"} className="p-12 text-center text-slate-400">ไม่พบข้อมูลการประเมิน</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Form View */}
+              {view === 'form' && (
+                <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4">
+                  <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                    <div className="flex items-center gap-4 border-b border-slate-100 pb-4">
+                      <button onClick={()=>setView('list')} className="p-2 bg-slate-50 border border-slate-200 rounded-full hover:bg-primary-50 hover:text-primary-600 transition-colors"><ChevronLeft className="w-5 h-5"/></button>
+                      <h2 className="text-xl font-bold text-slate-800">บันทึกการประเมินใหม่</h2>
+                    </div>
+                    <div className={`grid grid-cols-1 md:grid-cols-2 ${role === 'admin' ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4`}>
+                      <div><label className="text-xs font-semibold text-slate-500">โรงพยาบาล/หน่วยงาน</label><input type="text" value={formData.hospitalName} onChange={e=>setFormData({...formData, hospitalName:e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg mt-1 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"/></div>
+                      <div><label className="text-xs font-semibold text-slate-500">ชื่อห้องปฏิบัติการ</label><input type="text" value={formData.labName} onChange={e=>setFormData({...formData, labName:e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg mt-1 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"/></div>
+                      <div><label className="text-xs font-semibold text-slate-500">วันที่ประเมิน</label><input type="date" value={formData.date} onChange={e=>setFormData({...formData, date:e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg mt-1 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"/></div>
+                      
+                      {/* หัวหน้ากลุ่มงาน (แสดงทั้ง User และ Admin) */}
+                      <div><label className="text-xs font-semibold text-slate-500">หัวหน้ากลุ่มงาน</label><input type="text" value={formData.headOfDepartment || ''} onChange={e=>setFormData({...formData, headOfDepartment:e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg mt-1 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"/></div>
+                      
+                      {/* ผู้ตรวจประเมิน (หัวหน้าทีม) จะแสดงเฉพาะ Admin เท่านั้น */}
+                      {role === 'admin' && (
+                        <div><label className="text-xs font-semibold text-slate-500">ผู้ตรวจประเมิน (หัวหน้าทีม)</label><input type="text" value={formData.assessor} onChange={e=>setFormData({...formData, assessor:e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg mt-1 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"/></div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+                    {/* ปรับปรุง Tab เลือกหมวดเป็น Flex Wrap */}
+                    <div className="flex flex-wrap bg-primary-50 border-b border-primary-100 p-2.5 gap-2 sticky top-[68px] z-30 shadow-sm rounded-t-2xl justify-start">
+                      {checklistSchema.map((sec, idx) => (
+                        <button key={idx} onClick={()=>setActiveSectionIndex(idx)} 
+                          className={`flex-1 min-w-[130px] px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border shadow-sm leading-snug flex items-center justify-center text-center
+                            ${activeSectionIndex === idx 
+                              ? 'bg-primary-500 text-slate-900 border-primary-500 ring-2 ring-primary-200 ring-offset-1 transform scale-[1.02]' 
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-primary-100 hover:text-primary-800 hover:border-primary-300'}`}>
+                          {sec.section}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div>
+                      {checklistSchema.map((sec, idx) => (
+                        <div key={idx} className={activeSectionIndex !== idx ? 'hidden' : ''}>
+                          <div className="bg-primary-50/30 p-4 md:p-6 border-b border-slate-100">
+                            <h3 className="font-bold text-primary-900 mb-4 text-lg">{sec.section}</h3>
+                            <div className={`grid grid-cols-1 ${role === 'admin' ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-sm`}>
+                              <div><label className="text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1"><User className="w-3 h-3 text-primary-500"/> {role === 'admin' ? 'ผู้ประเมินตนเอง(หัวหน้าทีม)' : 'ผู้ประเมินตนเอง(ผู้รับผิดชอบงาน)'}</label><input type="text" value={formData.sectionSelfAssessors[sec.section]||''} onChange={e=>setFormData(p=>({...p, sectionSelfAssessors:{...p.sectionSelfAssessors, [sec.section]:e.target.value}}))} className="w-full p-2.5 text-sm border border-slate-200 rounded-lg focus:border-primary-500 outline-none"/></div>
+                              <div><label className="text-xs font-semibold text-slate-500 mb-1">วันที่ประเมินตนเอง</label><input type="date" value={formData.sectionDates[sec.section]||''} onChange={e=>setFormData(p=>({...p, sectionDates:{...p.sectionDates, [sec.section]:e.target.value}}))} className="w-full p-2.5 text-sm border border-slate-200 rounded-lg focus:border-primary-500 outline-none"/></div>
+                              {role === 'admin' && (
+                                <div><label className="text-xs font-semibold text-slate-500 mb-1 flex items-center gap-1"><User className="w-3 h-3 text-primary-500"/> Auditor (ผู้ตรวจ)</label><input type="text" value={formData.sectionAssessors[sec.section]||''} onChange={e=>setFormData(p=>({...p, sectionAssessors:{...p.sectionAssessors, [sec.section]:e.target.value}}))} className="w-full p-2.5 text-sm border border-slate-200 rounded-lg focus:border-primary-500 outline-none"/></div>
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="divide-y divide-slate-100">
+                            {sec.items.map(item => (
+                              <div key={item.id} className="p-4 md:p-6 hover:bg-primary-50/20 transition-colors">
+                                <p className="mb-4 font-medium text-slate-800 leading-relaxed whitespace-pre-line">{item.text}</p>
+                                <div className="flex flex-col lg:flex-row gap-6">
+                                  <div className="flex flex-wrap gap-2 lg:w-48 h-fit">
+                                    {['Y', 'P', 'N', ...(allowedNAItems.includes(item.id) ? ['NA'] : [])].map(s => (
+                                      <button key={s} onClick={()=>setFormData(p=>({...p, scores:{...p.scores, [item.id]:s}}))} 
+                                        className={`w-12 h-10 rounded-lg font-bold border transition-all duration-200 shadow-sm
+                                          ${formData.scores[item.id]===s 
+                                            ? (s==='Y'?'bg-emerald-100 border-emerald-500 text-emerald-700':s==='P'?'bg-amber-100 border-amber-500 text-amber-700':s==='N'?'bg-rose-100 border-rose-500 text-rose-700':'bg-slate-200 border-slate-500 text-slate-700') 
+                                            : 'bg-white border-slate-200 text-slate-400 hover:bg-slate-50 hover:border-slate-300'}`}>
+                                        {s}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="flex-1 space-y-3">
+                                    <textarea placeholder="ระบุหลักฐาน/ความสอดคล้อง..." value={formData.evidence[item.id]||''} onChange={e=>setFormData(p=>({...p, evidence:{...p.evidence, [item.id]:e.target.value}}))} className="w-full p-3 text-sm border border-slate-200 rounded-xl min-h-[80px] focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none"></textarea>
+                                    <div className="flex flex-wrap gap-2">
+                                      <button onClick={()=>setActiveCameraItem(item.id)} className="flex items-center gap-2 bg-primary-500 hover:bg-primary-600 text-slate-900 px-4 py-2 rounded-xl text-sm font-medium shadow-sm transition-colors"><CameraIcon className="w-4 h-4"/> ถ่ายรูป</button>
+                                      <label className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-xl text-sm font-medium cursor-pointer border border-slate-200 shadow-sm transition-colors"><Paperclip className="w-4 h-4"/> แนบไฟล์/รูปภาพ<input type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" className="hidden" onChange={e=>handleFileUpload(item.id, e)}/></label>
+                                    </div>
+                                    {formData.attachments[item.id] && (
+                                      <div className="flex flex-wrap gap-3 mt-3">
+                                        {formData.attachments[item.id].map(file => (
+                                          <div key={file.id} className="relative w-24 h-24 border border-slate-200 rounded-xl bg-slate-50 shadow-sm group">
+                                            {file.type.startsWith('image/') ? <img src={file.data} className="w-full h-full object-cover rounded-xl"/> : <FileText className="w-8 h-8 m-8 text-slate-400"/>}
+                                            <button onClick={()=>setFormData(p=>({...p, attachments:{...p.attachments, [item.id]: p.attachments[item.id].filter(x=>x.id!==file.id)}}))} className="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 shadow-md scale-0 group-hover:scale-100 transition-transform"><X className="w-3 h-3"/></button>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="p-4 bg-primary-50/50 border-t border-primary-100 flex flex-col-reverse sm:flex-row justify-between items-center rounded-b-2xl gap-3">
+                       <button onClick={()=>setActiveSectionIndex(p=>Math.max(0,p-1))} disabled={activeSectionIndex===0} className="w-full sm:w-auto px-6 py-2.5 bg-white border border-slate-200 rounded-xl disabled:opacity-50 font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-all shadow-sm active:scale-95">« กลับ</button>
+                       
+                       <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-2">
+                         {/* ปุ่มบันทึก Draft กลางคัน โชว์ทุกหมวดเพื่อให้ประเมินไม่พร้อมกันได้ */}
+                         <button onClick={()=>{ handleSave('draft'); alert('บันทึกแบบร่าง (Draft) ชั่วคราวสำเร็จ\nคุณสามารถกลับมาทำต่อได้ในภายหลัง'); }} className="w-full sm:w-auto px-6 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 rounded-xl font-bold shadow-sm transition-colors active:scale-95 flex items-center justify-center gap-2">
+                           <Save className="w-4 h-4"/> บันทึก Draft
+                         </button>
+
+                         {activeSectionIndex < checklistSchema.length - 1 ? (
+                           <button onClick={()=>{setActiveSectionIndex(p=>p+1); window.scrollTo({top:0, behavior:'smooth'});}} className="w-full sm:w-auto px-8 py-2.5 bg-gradient-to-r from-primary-400 to-primary-500 hover:from-primary-500 hover:to-primary-600 text-slate-900 rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95">ถัดไป »</button>
+                         ) : (
+                           <button onClick={handleFinishForm} className="w-full sm:w-auto px-8 py-2.5 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl font-bold shadow-md hover:shadow-lg transition-all active:scale-95">
+                             {role === 'admin' ? 'สรุปและข้อเสนอแนะ ➜' : 'ตรวจสอบการประเมิน ➜'}
+                           </button>
+                         )}
+                       </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Feedback View */}
+              {view === 'feedback' && (
+                <div className="space-y-4 animate-in fade-in max-w-4xl mx-auto">
+                  <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-6">
+                    <h2 className="text-xl font-bold border-b border-slate-100 pb-3 flex items-center gap-2 text-slate-800"><ThumbsUp className="w-6 h-6 text-primary-500"/> ข้อชื่นชมและข้อสังเกต (Auditor Feedback)</h2>
+                    
+                    <div>
+                      <label className="font-bold text-emerald-700 flex items-center gap-2 mb-2"><CheckShield className="w-5 h-5"/> ข้อชื่นชม (Commendations)</label>
+                      <textarea value={formData.commendations} onChange={e=>setFormData({...formData, commendations:e.target.value})} className="w-full p-4 border border-emerald-200 bg-emerald-50/30 rounded-xl min-h-[150px] focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="ระบุข้อชื่นชม จุดเด่น..."></textarea>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-amber-700 flex items-center gap-2 mb-2"><AlertCircle className="w-5 h-5"/> ข้อสังเกต/โอกาสพัฒนา (Observations)</label>
+                      <textarea value={formData.observations} onChange={e=>setFormData({...formData, observations:e.target.value})} className="w-full p-4 border border-amber-200 bg-amber-50/30 rounded-xl min-h-[150px] focus:ring-2 focus:ring-amber-500 outline-none" placeholder="ระบุข้อควรระวัง โอกาสในการพัฒนา..."></textarea>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row justify-between pt-6 border-t border-slate-100 gap-4">
+                      <button onClick={()=>setView('form')} className="px-6 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 font-medium text-slate-700 w-full sm:w-auto">กลับไปหน้าประเมิน</button>
+                      <div className="flex gap-2 w-full sm:w-auto">
+                        <button onClick={()=>{ handleSave('draft'); setView('list'); }} className="flex-1 px-6 py-3 bg-amber-400 hover:bg-amber-500 text-amber-900 rounded-xl font-bold transition-colors">บันทึกร่าง (Draft)</button>
+                        <button onClick={()=>{
+                           handleSave(role === 'admin' ? 'released' : 'draft');
+                           setCurrentReport({...formData, id: formData.id || Date.now().toString(), status: role==='admin'?'released':'draft'});
+                           setView('report');
+                        }} className="flex-1 px-6 py-3 bg-primary-500 hover:bg-primary-600 text-slate-900 rounded-xl font-bold transition-colors shadow-sm">ไปหน้ารายงานสรุป</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Report & Print View */}
+              {view === 'report' && currentReport && (
+                <div className="space-y-6 animate-in fade-in">
+                  <div className="flex flex-col md:flex-row justify-between gap-4 print:hidden bg-white p-4 rounded-2xl shadow-sm border border-slate-100 items-center">
+                    <button onClick={()=>setView('list')} className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2 font-medium w-full md:w-auto justify-center hover:bg-slate-100 transition-colors"><ChevronLeft className="w-4 h-4"/> กลับไปหน้ารายการ</button>
+                    <div className="flex flex-wrap gap-2 w-full md:w-auto">
+                      {role === 'admin' && !currentReport.isApproved && (
+                         <button onClick={()=>{
+                           const updated = {...currentReport, isApproved: true};
+                           setCurrentReport(updated);
+                           setAssessments(assessments.map(a=>a.id===updated.id?updated:a));
+                         }} className="flex-1 md:flex-none px-4 py-2 bg-amber-400 hover:bg-amber-500 text-amber-900 rounded-xl font-bold transition-colors shadow-sm">Approve (หัวหน้าทีม)</button>
+                      )}
+                      
+                      {/* ปรับปรุงปุ่มนี้ให้แสดงสถานะการอัปโหลดไฟล์ */}
+                      <button onClick={()=>syncToGoogleSheets(currentReport)} disabled={isSyncing} className={`flex-1 md:flex-none px-4 py-2 rounded-xl flex items-center gap-2 justify-center font-bold transition-colors shadow-sm ${isSyncing ? 'bg-slate-300 text-slate-600 cursor-not-allowed' : 'bg-primary-500 hover:bg-primary-600 text-slate-900'}`}>
+                        <Cloud className={`w-4 h-4 ${isSyncing ? 'animate-bounce' : ''}`}/> 
+                        {isSyncing ? 'กำลังอัปโหลดรูปและบันทึก (รอสักครู่)...' : 'ส่ง Google Sheet'}
+                      </button>
+                      
+                      <button 
+                        onClick={() => setTimeout(() => window.print(), 200)} 
+                        disabled={role === 'admin' ? !currentReport.isApproved : false} 
+                        className={`flex-1 md:flex-none px-4 py-2 text-white rounded-xl flex items-center gap-2 justify-center font-bold transition-colors shadow-sm ${(role === 'admin' && !currentReport.isApproved) ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-500 hover:bg-emerald-600'}`}
+                        title={role === 'admin' && !currentReport.isApproved ? "ต้องได้รับการ Approve ก่อน" : "พิมพ์เอกสาร PDF"}
+                      >
+                        <Printer className="w-4 h-4"/> {role === 'user' ? 'พิมพ์รายงานประเมินตนเอง' : 'พิมพ์ Official PDF'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-white mx-auto shadow-2xl print:shadow-none max-w-[210mm] min-h-[297mm] p-[15mm] text-sm relative border border-slate-200 rounded-xl print:border-none print:rounded-none">
+                    
+                    {/* ลายน้ำโลโก้ (แสดงเฉพาะบนหน้าจอ ไม่ปรินท์ติดไป) */}
+                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-[0.03] print:hidden">
+                       <IconMOPH className="w-96 h-96 grayscale" />
+                    </div>
+
+                    <div className="hidden print:flex justify-between items-start mb-6 border-b-2 border-slate-800 pb-4 relative z-10">
+                      <IconMOPH className="w-20 h-20 print:border-slate-800 print:shadow-none" />
+                      <div className="text-center">
+                         <h1 className="text-xl font-bold text-slate-900">เอกสารสรุปผลการตรวจติดตามมาตรฐานงานเทคนิคการแพทย์</h1>
+                         <h2 className="text-lg font-bold">สภาเทคนิคการแพทย์ (MT-STD 65)</h2>
+                         <p className="text-sm mt-1">Smart LA-LAB System</p>
+                      </div>
+                      <IconMTC className="w-20 h-20 print:border-slate-800 print:shadow-none" />
+                    </div>
+
+                    <div className="text-center mb-8 relative z-10">
+                      <h2 className="text-2xl md:text-3xl font-extrabold mb-5 print:hidden text-primary-800 drop-shadow-sm border-b-2 border-primary-100 pb-3 inline-block px-4 md:px-8">
+                        {role === 'admin' ? 'สรุปผลการประเมินตรวจติดตามภายใน มาตรฐานเทคนิคการแพทย์ 2565 สภาเทคนิคการแพทย์' : 'สรุปผลการประเมินตนเอง (MT-STD 65)'}
+                      </h2>
+                      <div className="bg-slate-50 print:bg-transparent p-5 rounded-2xl print:p-0 border border-slate-100 print:border-none">
+                        <p className="text-lg font-bold text-slate-800">โรงพยาบาล/หน่วยงาน: <span className="text-primary-700">{currentReport.hospitalName}</span></p>
+                        <p className="mt-2 text-slate-700 font-medium text-base">ห้องปฏิบัติการ: {currentReport.labName} &nbsp;|&nbsp; วันที่: {currentReport.date}</p>
+                      </div>
+                      {currentReport.isApproved ? <p className="text-emerald-700 font-bold print:hidden mt-5 border border-emerald-200 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 shadow-sm"><CheckShield className="w-5 h-5"/> Approved</p> : <p className="text-rose-500 font-bold text-lg print:hidden mt-5 bg-rose-50 inline-flex items-center justify-center gap-2 px-6 py-2 rounded-xl border border-rose-100 shadow-sm w-max mx-auto"><AlertCircle className="w-5 h-5"/> รอการ Approve</p>}
+                    </div>
+
+                    <div className="relative z-10">
+                      <ReportRadarChart report={currentReport} schema={checklistSchema} />
+                    </div>
+
+                    {/* ซ่อนข้อชื่นชมและโอกาสพัฒนาสำหรับสิทธิ์ User */}
+                    {role === 'admin' && (
+                      <div className="mt-12 page-break print:mt-0 relative z-10">
+                        <h3 className="font-bold text-lg border-b-2 border-slate-200 pb-2 mb-4 bg-slate-50 p-2 rounded-t-lg">ข้อชื่นชมและโอกาสพัฒนา</h3>
+                        <div className="mb-6 p-4 border border-emerald-200 rounded-xl bg-emerald-50/30">
+                          <h4 className="font-bold text-emerald-700 mb-2 flex items-center gap-2"><CheckShield className="w-4 h-4"/> ข้อชื่นชม (Commendations)</h4>
+                          <p className="whitespace-pre-line text-sm leading-relaxed">{currentReport.commendations || '-'}</p>
+                        </div>
+                        <div className="p-4 border border-amber-200 rounded-xl bg-amber-50/30">
+                          <h4 className="font-bold text-amber-700 mb-2 flex items-center gap-2"><AlertCircle className="w-4 h-4"/> ข้อสังเกต (Observations)</h4>
+                          <p className="whitespace-pre-line text-sm leading-relaxed">{currentReport.observations || '-'}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* บล็อกลายเซ็น (ปรับให้แสดงบนหน้าจอด้วย ไม่ใช่แค่ตอนพิมพ์) */}
+                    {role === 'user' ? (
+                      <div className="flex justify-end mt-16 pt-8 border-t-2 border-slate-200 print:border-slate-800 print:mt-auto relative z-10">
+                        <div className="text-center w-[300px]">
+                          <p className="mb-10 text-slate-800">ลงชื่อ..............................................................</p>
+                          <p className="mb-1 text-slate-800 font-medium">( {currentReport.headOfDepartment || '..............................................................'} )</p>
+                          <p className="font-bold text-primary-700 text-base">หัวหน้ากลุ่มงาน</p>
+                          <p className="mt-4 text-slate-800">ตำแหน่ง..............................................................</p>
+                          <p className="mt-3 text-slate-800">วันที่........./........./...............</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-8 mt-16 pt-8 border-t-2 border-slate-200 print:border-slate-800 print:mt-auto relative z-10">
+                        <div className="text-center">
+                          <p className="mb-10 text-slate-800">ลงชื่อ..............................................................</p>
+                          <p className="text-slate-800 font-medium">( {currentReport.headOfDepartment || '..............................................................'} )</p>
+                          <p className="mt-1 font-bold text-primary-700 text-base">หัวหน้ากลุ่มงาน</p>
+                          <p className="mt-4 text-slate-800">ตำแหน่ง..............................................................</p>
+                          <p className="mt-3 text-slate-800">วันที่........./........./...............</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="mb-10 text-slate-800">ลงชื่อ..............................................................</p>
+                          <p className="text-slate-800 font-medium">( {currentReport.assessor || '..............................................................'} )</p>
+                          <p className="mt-1 font-bold text-primary-700 text-base">หัวหน้าทีมตรวจประเมินระบบ</p>
+                          <p className="mt-4 text-slate-800">ตำแหน่ง..............................................................</p>
+                          <p className="mt-3 text-slate-800">วันที่........./........./...............</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            </main>
+
+            {/* Helpdesk Button */}
+            <button onClick={()=>{ alert("ผู้ประสานงานระบบ: นายบุญฤทธิ์ สายสังข์\nเบอร์โทร: 086-908-9626"); }} className="fixed bottom-6 right-6 bg-primary-500 hover:bg-primary-600 text-slate-900 w-14 h-14 rounded-full shadow-[0_10px_25px_-5px_rgba(51,204,255,0.5)] flex items-center justify-center print:hidden z-50 animate-bounce group transition-colors" title="แจ้งปัญหาการใช้งาน">
+              <MessageCircle className="w-7 h-7" />
+              <div className="absolute right-16 bottom-2 bg-white text-slate-800 p-3 rounded-2xl shadow-xl text-sm w-48 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity border border-primary-100">
+                <p className="font-bold text-primary-600 border-b border-primary-50 pb-1 mb-1">Helpdesk</p>
+                <p>นายบุญฤทธิ์ สายสังข์</p>
+                <p className="font-medium mt-1 text-primary-700 bg-primary-50 p-1 rounded-md text-center">📞 086-908-9626</p>
+              </div>
+            </button>
+
+            {/* Camera */}
+            <CameraModal isOpen={activeCameraItem !== null} onClose={()=>setActiveCameraItem(null)} onCapture={(data)=>{
+               const nId = Date.now();
+               setFormData(p=>({...p, attachments:{...p.attachments, [activeCameraItem]:[...(p.attachments[activeCameraItem]||[]), {id:nId, name:'cam_'+nId+'.jpg', type:'image/jpeg', data}]}}));
+               setActiveCameraItem(null);
+            }}/>
+          </div>
+        );
+      }
+
+      function ReportRadarChart({ report, schema }) {
+        const stats = useMemo(() => {
+          return schema.map(sec => {
+            let e=0, t=0;
+            sec.items.forEach(i => {
+              const s = report.scores[i.id];
+              if(s==='Y'){e+=1;t+=1;} else if(s==='P'){e+=0.5;t+=1;} else if(s==='N'){t+=1;}
+            });
+            return { label: sec.section.split(' ')[0], full: sec.section, percent: t>0?Math.round(e/t*100):0 };
+          });
+        }, [report, schema]);
+
+        const size = 300, center = size/2, radius = 100;
+        const getPt = (val, i) => { const r=(val/100)*radius, t=i*(Math.PI*2/stats.length)-Math.PI/2; return {x:center+r*Math.cos(t), y:center+r*Math.sin(t)}; };
+        const pts = stats.map((s,i)=>getPt(s.percent, i)).map(p=>`${p.x},${p.y}`).join(' ');
+
+        return (
+          <div className="flex flex-col md:flex-row gap-8 items-center justify-center mt-6">
+            <div className="w-full md:w-1/2 flex justify-center py-4">
+              <svg width={size} height={size} className="overflow-visible font-sans text-[10px]">
+                {[20,40,60,80,100].map(l => (
+                  <g key={l}>
+                    <polygon points={stats.map((_,i)=>getPt(l,i)).map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#e2e8f0"/>
+                    <text x={center} y={center-(l/100)*radius-3} fill="#94a3b8" textAnchor="middle">{l}%</text>
+                  </g>
+                ))}
+                {stats.map((_,i) => <line key={`l${i}`} x1={center} y1={center} x2={getPt(100,i).x} y2={getPt(100,i).y} stroke="#e2e8f0"/>)}
+                {/* เปลี่ยนสีกราฟแมงมุมให้เข้ากับโทนพาสเทล */}
+                <polygon points={pts} fill="rgba(51, 204, 255, 0.3)" stroke="#00b8f0" strokeWidth="2"/>
+                {stats.map((s,i) => {
+                  const p=getPt(120,i), t=i*(Math.PI*2/stats.length)-Math.PI/2;
+                  return <text key={`t${i}`} x={p.x} y={p.y} fill="#1e293b" fontWeight="bold" textAnchor={Math.abs(Math.cos(t))>0.1?(Math.cos(t)>0?"start":"end"):"middle"} dominantBaseline="middle">หมวด {s.label}</text>
+                })}
+              </svg>
+            </div>
+            <div className="w-full md:w-1/2">
+              <table className="w-full text-xs border-collapse border border-slate-200 rounded-lg overflow-hidden">
+                <thead className="bg-primary-50"><tr className="border-b border-primary-100"><th className="p-2 border-r border-primary-100 text-left text-primary-800">หมวดการประเมิน</th><th className="p-2 text-center w-16 text-primary-800">ร้อยละ</th></tr></thead>
+                <tbody>
+                  {stats.map((s,i) => (
+                    <tr key={i} className="border-b border-slate-100"><td className="p-2 border-r border-slate-100 text-slate-700">{s.full}</td><td className="p-2 text-center font-bold text-slate-800">{s.percent}%</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
